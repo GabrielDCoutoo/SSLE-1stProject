@@ -1,0 +1,236 @@
+# SSLE v2.0 - Prometheus Alert Rules
+# Regras de alertas para monitorização de segurança e performance
+
+groups:
+  - name: ssle_security_alerts
+    interval: 30s
+    rules:
+      
+      # ============================================
+      # Shellshock Alerts
+      # ============================================
+      
+      - alert: ShellshockAttempt
+        expr: increase(shellshock_attempts_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          category: security
+          threat: shellshock
+        annotations:
+          summary: "Shellshock attack attempt detected"
+          description: "{{ $value }} shellshock attempts detected on {{ $labels.target }} from {{ $labels.source_ip }}"
+          
+      - alert: MultipleShellshockAttempts
+        expr: rate(shellshock_attempts_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+          category: security
+          threat: shellshock
+        annotations:
+          summary: "Multiple Shellshock attacks ongoing"
+          description: "High rate of shellshock attempts: {{ $value }}/sec on {{ $labels.target }}"
+
+      # ============================================
+      # DDoS Alerts
+      # ============================================
+      
+      - alert: HighRequestRate
+        expr: rate(service_requests_total[1m]) > 100
+        for: 2m
+        labels:
+          severity: warning
+          category: performance
+          threat: ddos
+        annotations:
+          summary: "High request rate detected"
+          description: "Service {{ $labels.service_name }} receiving {{ $value }} req/sec"
+      
+      - alert: PossibleDDoS
+        expr: rate(service_requests_total[1m]) > 500
+        for: 1m
+        labels:
+          severity: critical
+          category: security
+          threat: ddos
+        annotations:
+          summary: "Possible DDoS attack"
+          description: "Very high request rate: {{ $value }} req/sec on {{ $labels.service_name }}"
+      
+      - alert: DDoSRequestsBlocked
+        expr: increase(ddos_requests_blocked[5m]) > 100
+        for: 1m
+        labels:
+          severity: warning
+          category: security
+          threat: ddos
+        annotations:
+          summary: "DDoS requests being blocked"
+          description: "{{ $value }} requests blocked in last 5 minutes on {{ $labels.target }}"
+
+      # ============================================
+      # Brute Force Alerts
+      # ============================================
+      
+      - alert: FailedLoginAttempts
+        expr: increase(failed_logins_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: warning
+          category: security
+          threat: brute_force
+        annotations:
+          summary: "Multiple failed login attempts"
+          description: "{{ $value }} failed login attempts on {{ $labels.service }} from {{ $labels.source_ip }}"
+      
+      - alert: SSHBruteForce
+        expr: rate(failed_logins_total{service="ssh"}[5m]) > 0.5
+        for: 2m
+        labels:
+          severity: critical
+          category: security
+          threat: brute_force
+        annotations:
+          summary: "SSH brute force attack detected"
+          description: "High rate of SSH login failures: {{ $value }}/sec"
+
+      # ============================================
+      # Service Availability Alerts
+      # ============================================
+      
+      - alert: ServiceDown
+        expr: service_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Service is down"
+          description: "Service {{ $labels.service_name }} at {{ $labels.service_url }} is down"
+      
+      - alert: ServiceHighLatency
+        expr: service_response_time_seconds > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Service has high latency"
+          description: "Service {{ $labels.service_name }} response time: {{ $value }}s"
+      
+      - alert: ServiceVeryHighLatency
+        expr: service_response_time_seconds > 5
+        for: 2m
+        labels:
+          severity: critical
+          category: performance
+        annotations:
+          summary: "Service has very high latency"
+          description: "Service {{ $labels.service_name }} response time: {{ $value }}s (CRITICAL)"
+
+      # ============================================
+      # Error Rate Alerts
+      # ============================================
+      
+      - alert: HighErrorRate
+        expr: rate(service_errors_total[5m]) > 0.1
+        for: 3m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "High error rate detected"
+          description: "Service {{ $labels.service_name }} error rate: {{ $value }}/sec"
+      
+      - alert: ServiceUnhealthy
+        expr: rate(service_errors_total[5m]) / rate(service_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "Service error rate above 5%"
+          description: "Service {{ $labels.service_name }} has {{ $value | humanizePercentage }} errors"
+
+      # ============================================
+      # Resource Alerts
+      # ============================================
+      
+      - alert: HighCPUUsage
+        expr: container_cpu_usage_percent > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: resources
+        annotations:
+          summary: "Container high CPU usage"
+          description: "Container {{ $labels.container_name }} CPU: {{ $value }}%"
+      
+      - alert: HighMemoryUsage
+        expr: container_memory_usage_bytes > 1.5e9  # 1.5GB
+        for: 5m
+        labels:
+          severity: warning
+          category: resources
+        annotations:
+          summary: "Container high memory usage"
+          description: "Container {{ $labels.container_name }} RAM: {{ $value | humanize }}B"
+      
+      - alert: CriticalCPUUsage
+        expr: container_cpu_usage_percent > 95
+        for: 2m
+        labels:
+          severity: critical
+          category: resources
+        annotations:
+          summary: "Container critical CPU usage"
+          description: "Container {{ $labels.container_name }} CPU: {{ $value }}% (CRITICAL)"
+
+      # ============================================
+      # Firewall Alerts
+      # ============================================
+      
+      - alert: IPBlocked
+        expr: increase(firewall_blocks_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: info
+          category: security
+        annotations:
+          summary: "IP address blocked by firewall"
+          description: "IP {{ $labels.ip }} blocked due to {{ $labels.reason }}"
+      
+      - alert: ManyIPsBlocked
+        expr: rate(firewall_blocks_total[10m]) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "High rate of IP blocking"
+          description: "{{ $value }} IPs being blocked per second - possible attack wave"
+
+      # ============================================
+      # Registry Alerts
+      # ============================================
+      
+      - alert: ServiceRegistryDown
+        expr: up{job="service-registry"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: infrastructure
+        annotations:
+          summary: "Service Registry is down"
+          description: "Service discovery will fail - critical infrastructure component down"
+      
+      - alert: NoServicesRegistered
+        expr: services_registered_total == 0
+        for: 2m
+        labels:
+          severity: warning
+          category: infrastructure
+        annotations:
+          summary: "No services registered"
+          description: "Service registry has 0 services - possible issue"

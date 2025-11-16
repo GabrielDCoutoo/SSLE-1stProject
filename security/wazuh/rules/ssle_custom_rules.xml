@@ -1,0 +1,156 @@
+<!--
+  SSLE v2.0 - Custom Wazuh Rules
+  Regras customizadas para deteção de ameaças
+-->
+
+<group name="ssle_custom_rules">
+
+  <!-- ============================================ -->
+  <!-- Shellshock Detection Rules                  -->
+  <!-- ============================================ -->
+  
+  <rule id="100100" level="15" frequency="3" timeframe="60">
+    <if_sid>31166</if_sid>
+    <same_source_ip/>
+    <description>Multiple Shellshock attempts from same IP (CRITICAL)</description>
+    <mitre>
+      <id>T1190</id>
+      <id>T1059</id>
+    </mitre>
+    <group>web,attack,shellshock,</group>
+  </rule>
+
+  <rule id="100101" level="12">
+    <if_sid>31166</if_sid>
+    <description>Shellshock attack attempt detected</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,shellshock,</group>
+  </rule>
+
+  <!-- ============================================ -->
+  <!-- DDoS / HTTP Flood Detection Rules          -->
+  <!-- ============================================ -->
+  
+  <rule id="100200" level="10" frequency="500" timeframe="60">
+    <if_sid>31101</if_sid>
+    <same_source_ip/>
+    <description>Possible HTTP Flood DDoS attack - 500+ requests/min</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>web,ddos,dos,</group>
+  </rule>
+
+  <rule id="100201" level="8" frequency="200" timeframe="60">
+    <if_sid>31101</if_sid>
+    <same_source_ip/>
+    <description>High request rate detected - possible DDoS</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>web,ddos,dos,</group>
+  </rule>
+
+  <rule id="100202" level="12" frequency="1000" timeframe="120">
+    <if_sid>31101</if_sid>
+    <same_source_ip/>
+    <description>Severe HTTP Flood attack - 1000+ requests in 2min</description>
+    <mitre>
+      <id>T1498</id>
+    </mitre>
+    <group>web,ddos,dos,</group>
+  </rule>
+
+  <!-- ============================================ -->
+  <!-- SSH Brute Force Detection Rules            -->
+  <!-- ============================================ -->
+  
+  <rule id="100300" level="10" frequency="5" timeframe="120">
+    <if_sid>5551,5712</if_sid>
+    <same_source_ip/>
+    <description>SSH brute force attempt - 5 failures in 2min</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication,ssh,brute_force,</group>
+  </rule>
+
+  <rule id="100301" level="12" frequency="10" timeframe="180">
+    <if_sid>5551,5712</if_sid>
+    <same_source_ip/>
+    <description>SSH brute force attack - 10 failures in 3min</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication,ssh,brute_force,</group>
+  </rule>
+
+  <rule id="100302" level="15" frequency="20" timeframe="300">
+    <if_sid>5551,5712</if_sid>
+    <same_source_ip/>
+    <description>Severe SSH brute force - 20+ failures (CRITICAL)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication,ssh,brute_force,</group>
+  </rule>
+
+  <!-- ============================================ -->
+  <!-- Port Scan Detection                         -->
+  <!-- ============================================ -->
+  
+  <rule id="100400" level="8" frequency="10" timeframe="30">
+    <if_sid>5710</if_sid>
+    <same_source_ip/>
+    <description>Possible port scan - multiple connection attempts</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,scan,</group>
+  </rule>
+
+  <!-- ============================================ -->
+  <!-- SQL Injection Attempts                      -->
+  <!-- ============================================ -->
+  
+  <rule id="100500" level="12">
+    <if_sid>31101</if_sid>
+    <regex>union.*select|select.*from.*where</regex>
+    <description>SQL Injection attempt detected</description>
+    <mitre>
+      <id>T1190</id>
+    </mitre>
+    <group>web,attack,sql_injection,</group>
+  </rule>
+
+  <!-- ============================================ -->
+  <!-- Directory Traversal Attempts                -->
+  <!-- ============================================ -->
+  
+  <rule id="100600" level="10">
+    <if_sid>31101</if_sid>
+    <regex>\.\.\/|\.\.\\</regex>
+    <description>Directory traversal attempt detected</description>
+    <mitre>
+      <id>T1083</id>
+    </mitre>
+    <group>web,attack,traversal,</group>
+  </rule>
+
+  <!-- ============================================ -->
+  <!-- File Inclusion Attempts                     -->
+  <!-- ============================================ -->
+  
+  <rule id="100700" level="10">
+    <if_sid>31101</if_sid>
+    <regex>/etc/passwd|/etc/shadow|c:\\windows</regex>
+    <description>File inclusion attempt detected</description>
+    <mitre>
+      <id>T1005</id>
+    </mitre>
+    <group>web,attack,file_inclusion,</group>
+  </rule>
+
+</group>

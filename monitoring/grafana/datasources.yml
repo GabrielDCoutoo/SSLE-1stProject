@@ -1,0 +1,43 @@
+# SSLE v2.0 - Grafana Datasource Configuration
+# Configuração de datasources para Grafana
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: "15s"
+      queryTimeout: "60s"
+      httpMethod: "POST"
+    version: 1
+
+  - name: Wazuh-OpenSearch
+    type: elasticsearch
+    access: proxy
+    url: https://wazuh-manager:9200
+    database: "wazuh-alerts-*"
+    jsonData:
+      esVersion: "7.10.0"
+      timeField: "timestamp"
+      interval: "Daily"
+      logMessageField: "full_log"
+      logLevelField: "rule.level"
+    secureJsonData:
+      basicAuthPassword: "admin"  # Change in production!
+    basicAuth: true
+    basicAuthUser: "admin"
+    version: 1
+
+  - name: Loki (opcional)
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: true
+    jsonData:
+      maxLines: 1000
+    version: 1
